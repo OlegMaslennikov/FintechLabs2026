@@ -9,7 +9,7 @@ describe("Тестирование контракта Escrow (Гарант сд�
     const depositAmount = ethers.utils.parseEther("1.0"); 
 
     before(async function () {
-        // Инициализация провайдера и тестовых аккаунтов в Remix VM (Ethers v5)
+        //Инициализация провайдера и тестовых аккаунтов в Remix VM (Ethers v5)
         provider = new ethers.providers.Web3Provider(web3Provider);
         buyer = provider.getSigner(0);
         seller = provider.getSigner(1);
