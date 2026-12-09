@@ -2,66 +2,44 @@
 pragma solidity ^0.8.20;
 
 contract Escrow {
-    address public buyer;
-    address public seller;
-    address public arbiter;
+    address payable public buyer;
+    address payable public seller;
+    address public guarantor;
 
-    enum State { AWAITING_DELIVERY, COMPLETE, REFUNDED }
-    State public currentState;
+    bool public completed;
 
-    event FundsDeposited(address indexed buyer, uint256 amount);
-    event FundsReleased(address indexed seller, uint256 amount);
-    event FundsRefunded(address indexed buyer, uint256 amount);
+    constructor(address payable _seller, address _guarantor) payable {
+        require(msg.value > 0, "deposit required");
 
-    modifier inState(State expectedState) {
-        require(currentState == expectedState, "Deal is already closed");
-        _;
-    }
-
-    constructor(address _seller, address _arbiter) payable {
-        require(_seller != address(0) && _arbiter != address(0), "Invalid addresses");
-        require(msg.value > 0, "Deposit must be greater than 0");
-        require(msg.sender != _seller && msg.sender != _arbiter, "Buyer cannot be seller or arbiter");
-
-        buyer = msg.sender;
+        buyer = payable(msg.sender);
         seller = _seller;
-        arbiter = _arbiter;
-        currentState = State.AWAITING_DELIVERY;
+        guarantor = _guarantor;
+        completed = false;
 
-        emit FundsDeposited(buyer, msg.value);
+        require(seller != address(0) && guarantor != address(0), "invalid address");
+        require(buyer != seller && buyer != guarantor && seller != guarantor, "different addresses required");
     }
 
-    function releaseFunds() external inState(State.AWAITING_DELIVERY) {
-        require(
-            msg.sender == buyer || msg.sender == arbiter,
-            "Only buyer or arbiter can release funds"
-        );
+    function paySeller() public {
+    require(msg.sender == buyer || msg.sender == guarantor, "access denied");
+    require(!completed, "done");
 
-        currentState = State.COMPLETE;
-        uint256 amount = address(this).balance;
+    completed = true;
 
-        emit FundsReleased(seller, amount);
+    (bool success, ) = seller.call{value: address(this).balance}("");
+    require(success, "transfer failed");
+}
+    function refundBuyer() public {
+    require(msg.sender == seller || msg.sender == guarantor, "access denied");
+    require(!completed, "done");
 
-        (bool success, ) = payable(seller).call{value: amount}("");
-        require(success, "Transfer to seller failed");
-    }
+    completed = true;
 
-    function refundBuyer() external inState(State.AWAITING_DELIVERY) {
-        require(
-            msg.sender == seller || msg.sender == arbiter,
-            "Only seller or arbiter can refund buyer"
-        );
+    (bool success, ) = buyer.call{value: address(this).balance}("");
+    require(success, "refund failed");
+}
 
-        currentState = State.REFUNDED;
-        uint256 amount = address(this).balance;
-
-        emit FundsRefunded(buyer, amount);
-
-        (bool success, ) = payable(buyer).call{value: amount}("");
-        require(success, "Refund to buyer failed");
-    }
-
-    function getBalance() external view returns (uint256) {
+    function getBalance() public view returns (uint256) {
         return address(this).balance;
     }
 }
