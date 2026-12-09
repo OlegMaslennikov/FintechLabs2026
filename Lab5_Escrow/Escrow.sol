@@ -37,7 +37,7 @@ contract Escrow {
     function releaseToSeller() external onlyParticipant onlyOpen {
         require(msg.sender == buyer || msg.sender == arbiter, "Only buyer or arbiter");
 
-        isClosed = true;   // сначала закрываем сделку
+        isClosed = true;
         uint256 value = address(this).balance;
         (bool ok, ) = payable(seller).call{value: value}("");
         require(ok, "Transfer failed");
