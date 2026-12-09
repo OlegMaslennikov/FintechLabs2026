@@ -1,59 +1,51 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-contract Escrow {
+contract DealEscrow {
+    address payable public buyer;
+    address payable public seller;
+    address public guarantor;
+    bool public completed = false;
 
-    address public buyer;
-    address public seller;
-    address public arbiter;
+    constructor(
+        address payable sellerAddress,
+        address guarantorAddress
+    ) payable {
+        require(msg.value > 0, unicode"Необходимо внести депозит");
+        require(sellerAddress != address(0), unicode"Укажите ненулевой адрес продавца");
+        require(guarantorAddress != address(0), unicode"Укажите ненулевой адрес гаранта");
+        require(sellerAddress != msg.sender, unicode"Покупатель и продавец должны иметь разные адреса");
+        require(guarantorAddress != msg.sender, unicode"Покупатель и гарант должны иметь разные адреса");
+        require(guarantorAddress != sellerAddress, unicode"Продавец и гарант должны иметь разные адреса");
 
-    uint256 public amount;
-    bool public isClosed;
-
-    event Released(address to, uint256 amount);
-    event Refunded(address to, uint256 amount);
-
-    modifier onlyParticipant() {
-        require(
-            msg.sender == buyer || msg.sender == seller || msg.sender == arbiter,
-            "Not a participant"
-        );
-        _;
+        buyer = payable(msg.sender);
+        seller = sellerAddress;
+        guarantor = guarantorAddress;
     }
 
-    modifier onlyOpen() {
-        require(!isClosed, "Deal already closed");
-        _;
+    function releaseToSeller() external {
+        require(msg.sender == buyer || msg.sender == guarantor,unicode"Выплату может подтвердить только покупатель или гарант");
+
+        require(!completed, unicode"Сделка уже завершена");
+        completed = true;
+
+        (bool success, ) = seller.call{
+            value: address(this).balance
+        }("");
+
+        require(success, unicode"Не удалось перевести деньги продавцу");
     }
 
-    constructor(address _seller, address _arbiter) payable {
-        require(msg.value > 0, "Need to send ETH");
-        buyer = msg.sender;
-        seller = _seller;
-        arbiter = _arbiter;
-        amount = msg.value;
-    }
+    function refundBuyer() external {
+        require(msg.sender == seller || msg.sender == guarantor,unicode"Возврат может подтвердить только продавец или гарант);
+        require(!completed, unicode"Сделка уже завершена");
+        completed = true;
 
-    function releaseToSeller() external onlyParticipant onlyOpen {
-        require(msg.sender == buyer || msg.sender == arbiter, "Only buyer or arbiter");
+        (bool success, ) = buyer.call{
+            value: address(this).balance
+        }("");
 
-        isClosed = true;
-        uint256 value = address(this).balance;
-        (bool ok, ) = payable(seller).call{value: value}("");
-        require(ok, "Transfer failed");
-
-        emit Released(seller, value);
-    }
-
-    function refundToBuyer() external onlyParticipant onlyOpen {
-        require(msg.sender == seller || msg.sender == arbiter, "Only seller or arbiter");
-
-        isClosed = true;
-        uint256 value = address(this).balance;
-        (bool ok, ) = payable(buyer).call{value: value}("");
-        require(ok, "Transfer failed");
-
-        emit Refunded(buyer, value);
+        require(success, unicode"Не удалось вернуть деньги покупателю");
     }
 
     function getBalance() external view returns (uint256) {
