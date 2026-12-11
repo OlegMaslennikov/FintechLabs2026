@@ -1,0 +1,139 @@
+{
+	"compiler": {
+		"version": "0.8.34+commit.80d5c536"
+	},
+	"language": "Solidity",
+	"output": {
+		"abi": [
+			{
+				"inputs": [],
+				"name": "beforeAll",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "test1_DepositByBuyer",
+				"outputs": [],
+				"stateMutability": "payable",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "test2_ReleaseToSellerByBuyer",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "test3_PreventDoubleWithdrawal",
+				"outputs": [],
+				"stateMutability": "payable",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "test4_PreventUnauthorizedAccess",
+				"outputs": [],
+				"stateMutability": "payable",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "test5_RefundBySeller",
+				"outputs": [],
+				"stateMutability": "payable",
+				"type": "function"
+			},
+			{
+				"inputs": [],
+				"name": "test6_DisputeResolutionByArbiter",
+				"outputs": [],
+				"stateMutability": "payable",
+				"type": "function"
+			},
+			{
+				"stateMutability": "payable",
+				"type": "receive"
+			}
+		],
+		"devdoc": {
+			"kind": "dev",
+			"methods": {},
+			"version": 1
+		},
+		"userdoc": {
+			"kind": "user",
+			"methods": {
+				"test1_DepositByBuyer()": {
+					"notice": "#value: 1000000000000000000"
+				},
+				"test3_PreventDoubleWithdrawal()": {
+					"notice": "#value: 1000000000000000000"
+				},
+				"test4_PreventUnauthorizedAccess()": {
+					"notice": "#value: 1000000000000000000"
+				},
+				"test5_RefundBySeller()": {
+					"notice": "#value: 1000000000000000000 #sender: account-1"
+				},
+				"test6_DisputeResolutionByArbiter()": {
+					"notice": "#value: 1000000000000000000 #sender: account-2"
+				}
+			},
+			"version": 1
+		}
+	},
+	"settings": {
+		"compilationTarget": {
+			"Escrow_test.sol": "EscrowTest"
+		},
+		"evmVersion": "osaka",
+		"libraries": {},
+		"metadata": {
+			"bytecodeHash": "ipfs"
+		},
+		"optimizer": {
+			"enabled": false,
+			"runs": 200
+		},
+		"remappings": []
+	},
+	"sources": {
+		"Escrow.sol": {
+			"keccak256": "0x0f988a02f537e9af19bbb4ac171a6f595fd98979d8b9920fb9eaa6735f9d9e2b",
+			"license": "MIT",
+			"urls": [
+				"bzz-raw://60de4e67426e79e27eef54d8e5228ed2a604d49b1cd51cd7923521985043ef65",
+				"dweb:/ipfs/QmeDUymfhy4Vo8zRWYHghodao4eQ68B49i4BpvQLLnBHeT"
+			]
+		},
+		"Escrow_test.sol": {
+			"keccak256": "0x234e2eb9425dbb4bacfca57d611f7e29dcc6b76df7f66206c31e001fd62cae27",
+			"license": "MIT",
+			"urls": [
+				"bzz-raw://96bb68777e2083d2632ea706871d48544a03bc091479d97b3466683a1f645df9",
+				"dweb:/ipfs/QmWqhLLcepsj6zWiBda2Nqq3gCp6Bg3dJHRmHcbQN9pNmn"
+			]
+		},
+		"remix_accounts.sol": {
+			"keccak256": "0xab088ffd1cd1033f54c2486f151b5d02281a3b76724c8e6f48479c25a4f7809e",
+			"license": "GPL-3.0",
+			"urls": [
+				"bzz-raw://5ddaf9976b1838f7028cbedfaf7f6e1cf8c898e100221176ff1406ee8b599f23",
+				"dweb:/ipfs/QmX2FYLXYyo5Cn55ZX2CfngpscSh4mQhcMVzQdQsh2vqcG"
+			]
+		},
+		"remix_tests.sol": {
+			"keccak256": "0xe2783cdc204cba8c72494119339f1d90f9022b15d6c718c668b7f097d8e29787",
+			"license": "GPL-3.0",
+			"urls": [
+				"bzz-raw://bb6a22e64c7f16bcaab63b1c1a1b269d5be8a6d37bdd9dec1718477ab916b18e",
+				"dweb:/ipfs/QmdkW1tT5iadBvaHMCoskhDGZKnfdg8o1D9CcoQYtdJet7"
+			]
+		}
+	},
+	"version": 1
+}
