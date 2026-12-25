@@ -1,86 +1,73 @@
-
- // SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-contract AuctionHouse {
-    address payable public auctionOwner;
-    string public product;
-    uint256 public currentBid;
-    address public currentWinner;
-    uint256 public auctionDeadline;
-    bool public auctionClosed;
+contract SimpleAuction {
+    address public owner;
+    string public itemName;
+    uint256 public highestBid;
+    address public highestBidder;
+    uint256 public auctionEndTime;
+    bool public ended;
 
-    mapping(address => uint256) public userBids;
-    mapping(address => uint256) public refunds;
+    mapping(address => uint256) public bids;
 
-    event BidPlaced(address indexed bidder, uint256 value);
-    event AuctionClosed(address indexed winner, uint256 value);
-    event RefundIssued(address indexed bidder, uint256 value);
+    event NewBid(address indexed bidder, uint256 amount);
+    event AuctionFinished(address winner, uint256 amount);
+    event Refunded(address indexed bidder, uint256 amount);
 
-    constructor(string memory _product, uint256 _durationDays) {
-        require(bytes(_product).length != 0, "Product name required");
-        require(_durationDays != 0, "Invalid duration");
-
-        auctionOwner = payable(msg.sender);
-        product = _product;
-        auctionDeadline = block.timestamp + (_durationDays * 1 days);
+    constructor(string memory _itemName, uint256 _durationInDays) {
+        owner = msg.sender;
+        itemName = _itemName;
+        auctionEndTime = block.timestamp + (_durationInDays * 1 minutes); //изменено на минуты а не на дни для теста
     }
 
-    function placeBid() external payable {
-        require(block.timestamp < auctionDeadline, "Auction expired");
-        require(!auctionClosed, "Auction is closed");
-        require(msg.sender != auctionOwner, "Owner cannot participate");
-        require(msg.value > currentBid, "Bid is too low");
+    function bid() external payable {
+        require(block.timestamp < auctionEndTime, "Auction has already ended");
+        require(!ended, "Auction is finished");
+        require(msg.value > 0, "Bid must be greater than 0");
+        require(msg.value > highestBid, "Bid must be strictly higher than current highest bid");
 
-        address previousWinner = currentWinner;
-
-        if (previousWinner != address(0)) {
-            refunds[previousWinner] += currentBid;
+        if (highestBidder != address(0)) {
+            bids[highestBidder] += highestBid;
         }
 
-        userBids[msg.sender] = msg.value;
-        currentWinner = msg.sender;
-        currentBid = msg.value;
+        highestBidder = msg.sender;
+        highestBid = msg.value;
 
-        emit BidPlaced(msg.sender, msg.value);
+        emit NewBid(msg.sender, msg.value);
     }
 
-    function closeAuction() external {
-        require(msg.sender == auctionOwner, "Not auction owner");
-        require(block.timestamp >= auctionDeadline, "Auction still active");
-        require(!auctionClosed, "Already closed");
+    function finishAuction() external {
+        require(msg.sender == owner, "Only owner can finish the auction");
+        require(block.timestamp >= auctionEndTime, "Auction has not ended yet");
+        require(!ended, "Auction already finished");
 
-        auctionClosed = true;
+        ended = true;
+        emit AuctionFinished(highestBidder, highestBid);
 
-        uint256 winningAmount = currentBid;
-
-        emit AuctionClosed(currentWinner, winningAmount);
-
-        if (winningAmount != 0) {
-            (bool sent, ) = auctionOwner.call{value: winningAmount}("");
-            require(sent, "Payment failed");
+        if (highestBid > 0) {
+            (bool success, ) = owner.call{value: highestBid}("");
+            require(success, "Transfer to owner failed");
         }
     }
 
-    function withdrawRefund() external {
-        uint256 refundAmount = refunds[msg.sender];
+    function refund() external {
+        uint256 refundAmount = bids[msg.sender];
+        require(refundAmount > 0, "No funds available for refund");
 
-        require(refundAmount > 0, "No refund available");
+        bids[msg.sender] = 0;
 
-        refunds[msg.sender] = 0;
+        (bool success, ) = msg.sender.call{value: refundAmount}("");
+        require(success, "Refund transfer failed");
 
-        (bool sent, ) = payable(msg.sender).call{value: refundAmount}("");
-        require(sent, "Refund transfer failed");
-
-        emit RefundIssued(msg.sender, refundAmount);
+        emit Refunded(msg.sender, refundAmount);
     }
 
-    function contractBalance() external view returns (uint256) {
+    function getBalance() external view returns (uint256) {
         return address(this).balance;
     }
 
-    function hasExpired() public view returns (bool) {
-        return block.timestamp >= auctionDeadline;
+    function isExpired() external view returns (bool) {
+        return block.timestamp >= auctionEndTime;
     }
 }
-
